@@ -79,7 +79,16 @@
   }
 
   async function ensureDevice(): Promise<any> {
-    if (device) return device;
+    if (device) {
+      if (device.state && device.state !== 'registered') {
+        try {
+          await device.register();
+        } catch {
+          /* callNumber retries after a token refresh */
+        }
+      }
+      return device;
+    }
     let DeviceCtor: any;
     try {
       const mod: any = await import('@twilio/voice-sdk');
@@ -129,6 +138,9 @@
         await d.updateToken(fresh);
       } catch {
         /* keep the current token if refresh fails */
+      }
+      if (d.state && d.state !== 'registered') {
+        await d.register();
       }
 
       const c = await d.connect({ params: { To: dest } });
