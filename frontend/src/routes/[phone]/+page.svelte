@@ -15,6 +15,7 @@
   import DaksinaView from '$lib/DaksinaView.svelte';
   import SmsComposeAids from '$lib/SmsComposeAids.svelte';
   import SmsManagerView from '$lib/SmsManagerView.svelte';
+  import VoiceDialer from '$lib/VoiceDialer.svelte';
   import ContactProfileModal, { type ContactFull } from '$lib/ContactProfileModal.svelte';
   import { detectSmsCodes } from '$lib/smsCodes';
   import { blurContacts } from '$lib/privacy';
@@ -45,7 +46,7 @@
   let smsList: any[] = $state([]);
   let mmsList: any[] = $state([]);
   let contacts: Record<string, string> = $state({});
-  let sidebarTab: 'chats' | 'settings' | 'logs' | 'suparna' | 'browser' | 'sandbox' | 'quests' | 'vault' | 'federation' | 'daksina' = $state('chats');
+  let sidebarTab: 'chats' | 'settings' | 'logs' | 'suparna' | 'browser' | 'sandbox' | 'quests' | 'vault' | 'federation' | 'daksina' | 'voice' = $state('chats');
   let settingsSection: 'node' | 'recovery' | 'contacts' | 'sms_manager' = $state('node');
   let suparnaSection: 'vpc' | 'models' | 'rules' | 'phone' | 'providers' = $state('vpc');
   let contactSearchQuery: string = $state('');
@@ -108,7 +109,7 @@
   let isProfileMenuOpen = $state(false);
 
   // Navigation: Chat (left), Organic Tools (center), Settings (right)
-  type SidebarTab = 'chats' | 'settings' | 'logs' | 'suparna' | 'browser' | 'sandbox' | 'quests' | 'vault' | 'federation' | 'daksina';
+  type SidebarTab = 'chats' | 'settings' | 'logs' | 'suparna' | 'browser' | 'sandbox' | 'quests' | 'vault' | 'federation' | 'daksina' | 'voice';
   let showContactsInChat = $state(false);
   let toolsWiggle = $state(false);
   let appsMenuOpen = $state(false);
@@ -122,8 +123,9 @@
     { id: 'vault', label: 'Vault', hint: 'Research memory', icon: 'vault' },
     { id: 'federation', label: 'Federation', hint: 'VPC↔VPC links & inbox', icon: 'links' },
     { id: 'logs', label: 'Logs', hint: 'Phone activity', icon: 'logs' },
+    { id: 'voice', label: 'Voice', hint: 'Appels Twilio · navigateur', icon: 'voice' },
   ];
-  const isToolTab = $derived(['quests', 'daksina', 'suparna', 'browser', 'sandbox', 'vault', 'federation', 'logs'].includes(sidebarTab));
+  const isToolTab = $derived(['quests', 'daksina', 'suparna', 'browser', 'sandbox', 'vault', 'federation', 'logs', 'voice'].includes(sidebarTab));
   const toolsMenuActive = $derived(isToolTab);
 
   function selectSidebarTab(tab: SidebarTab) {
@@ -1225,6 +1227,8 @@
                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4.5"/><path d="M7.5 7.5l2 2M14.5 14.5l2 2M16.5 7.5l-2 2M9.5 14.5l-2 2"/></svg>
                     {:else if item.icon === 'daksina'}
                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M6 8v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8M12 12v4"/></svg>
+                    {:else if item.icon === 'voice'}
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.7 2z"/></svg>
                     {:else}
                       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg>
                     {/if}
@@ -1376,6 +1380,11 @@
             />
           {:else if sidebarTab === 'federation'}
             <FederationView
+              {sessionToken}
+              {vpcUrl}
+            />
+          {:else if sidebarTab === 'voice'}
+            <VoiceDialer
               {sessionToken}
               {vpcUrl}
             />

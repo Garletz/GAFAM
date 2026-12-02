@@ -42,3 +42,4 @@ node_modules/
 # Env vars
 .env
 .env.*
+!.env.voice.example

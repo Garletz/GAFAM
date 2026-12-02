@@ -24,6 +24,7 @@
 		"wrangler": "^4.81.0"
 	},
 	"dependencies": {
+		"@twilio/voice-sdk": "^2.19.0",
 		"leaflet": "^1.9.4",
 		"maplibre-gl": "^6.0.0"
 	}

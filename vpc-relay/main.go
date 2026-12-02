@@ -281,6 +281,7 @@ func main() {
 	// TLS removed to allow Cloudflare Workers TCP Socket to connect
 
 	initDB()
+	initVoice()
 	initFeedTables()
 	initLogsStore()
 	initCredentialTables()
@@ -587,6 +588,14 @@ func main() {
 	mux.HandleFunc("GET /api/web/daksina/sessions", sessionMiddleware(daksinaSessionsHandler))
 	mux.HandleFunc("POST /api/web/daksina/sessions", sessionMiddleware(daksinaSessionsHandler))
 	mux.HandleFunc("GET /api/web/daksina/sessions/{id}", sessionMiddleware(daksinaSessionHandler))
+
+	// Voice relay (Twilio Voice SDK in the browser + TwiML webhook)
+	mux.HandleFunc("POST /api/web/voice/token", sessionMiddleware(voiceTokenHandler))
+	mux.HandleFunc("GET /api/web/voice/config", sessionMiddleware(voiceConfigHandler))
+	mux.HandleFunc("GET /api/web/voice/calls", sessionMiddleware(voiceCallsHandler))
+	mux.HandleFunc("GET /api/web/voice/calls/{id}", sessionMiddleware(voiceCallStatusHandler))
+	mux.HandleFunc("POST /api/voice/twiml", voiceTwimlHandler)
+	mux.HandleFunc("POST /api/voice/status", voiceStatusCallbackHandler)
 
 	// VPC↔VPC Federation (Manifest 17 — Poneglyph Part 3)
 	mux.HandleFunc("GET /api/web/links", sessionMiddleware(linksHandler))

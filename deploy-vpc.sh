@@ -39,6 +39,14 @@ if [ -z "$WATCHTOWER_TOKEN" ]; then
     echo "[+] Generated WATCHTOWER_TOKEN for manual updates from gafam.cloud."
 fi
 
+# 3c. Optional voice relay env (Twilio). The file is not committed.
+VOICE_ENV_FILE="${VOICE_ENV_FILE:-/root/.env.voice}"
+VOICE_ENV_ARGS=()
+if [ -f "$VOICE_ENV_FILE" ]; then
+    VOICE_ENV_ARGS+=(--env-file "$VOICE_ENV_FILE")
+    echo "[+] Voice relay env loaded from $VOICE_ENV_FILE"
+fi
+
 # Shared Docker network (gafam-api ↔ watchtower ↔ gafam-qwen)
 docker network create gafam-net 2>/dev/null || true
 
@@ -139,6 +147,7 @@ docker run -d \
   -e WATCHTOWER_URL="http://watchtower:8080/v1/update" \
   -e QWEN_URL="http://gafam-qwen:8080" \
   -e QWEN_MODEL_PATH="/app/data/qwen/Qwen3-0.6B-Q4_K_M.gguf" \
+  "${VOICE_ENV_ARGS[@]}" \
   ghcr.io/garletz/gafam:latest
 
 # 7. Sidecar Qwen — scripts depuis le clone local OU GitHub raw (curl|bash)
