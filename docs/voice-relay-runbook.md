@@ -5,6 +5,22 @@
 
 ---
 
+## 0. Deployment status (2026-12-02)
+
+| Piece | State |
+|---|---|
+| VPC `46.101.144.151` | `/root/.env.voice` installed, `gafam-api` recreated with `--env-file` |
+| Worker secret | `VOICE_VPC_URL=http://46.101.144.151:5150` |
+| TwiML App | `AP5523a598014082d85a12aea6a56c6136` → `https://gafam.cloud/api/voice/twiml` (POST) |
+| API Key | Restricted key `SKe32690...` (stored server-side only) |
+| HTTP pipeline test | ✅ nominal → `<Dial callerId="+33628782725">`; 112 / UK / FR premium → `<Reject>` |
+| Token endpoint test | ✅ `identity=gary`, `caller_id=+33628782725`, app SID, TTL 600 |
+| **Remaining blocker** | Twilio account is **Trial**: verification of `+33628782725` and number purchase are refused until the account is upgraded (`Add starting balance` + card). A real PSTN call cannot be tested before that. |
+
+> After the upgrade, add the Caller ID again (SMS verification) and the first real call will work.
+
+---
+
 ## 1. What is already in the repo
 
 | File | Role |
@@ -158,6 +174,16 @@ Expected: `<Dial callerId="+33..." ...><Number>+33612345678</Number></Dial>`.
 - [ ] 2FA on Twilio and Cloudflare.
 - [ ] Rotate the API Key if it leaks.
 - [ ] Never use this service for 112/911.
+
+---
+
+## 7.1 CSRF note
+
+SvelteKit's built-in origin check is disabled (`csrf.checkOrigin: false` in
+`frontend/svelte.config.js`) because Twilio posts cross-origin form-encoded
+webhooks to `/api/voice/*`. The app authenticates with Bearer tokens (not
+cookies), so this does not open a cookie-based CSRF vector. Every Twilio
+webhook is still authenticated by `X-Twilio-Signature` on the VPC.
 
 ---
 
