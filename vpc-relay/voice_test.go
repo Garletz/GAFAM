@@ -49,7 +49,7 @@ func TestMakeTwilioAccessToken(t *testing.T) {
 			Identity string `json:"identity"`
 			Voice    struct {
 				Outgoing struct {
-					ApplicationSID string `json:"applicationSid"`
+					ApplicationSID string `json:"application_sid"`
 				} `json:"outgoing"`
 				Incoming struct {
 					Allow bool `json:"allow"`

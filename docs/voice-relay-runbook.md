@@ -160,6 +160,9 @@ Expected: `<Dial callerId="+33..." ...><Number>+33612345678</Number></Dial>`.
 | No audio | Browser mic / network | Check Chrome permissions, HTTPS, try another network |
 | Callee sees "unknown" | Verified Caller ID not verified | Verify the number in Twilio |
 | `VOICE_VPC_URL` missing | Worker secret not set | `npx wrangler secret put VOICE_VPC_URL` |
+| TwiML `31100 Missing application SID` | VoiceGrant uses `applicationSid` | Use `application_sid` (snake_case) in the token |
+| `31202 JWT signature validation failed` | Wrong / 0-permission Restricted API key | Use a Standard or Main API key for token signing |
+| `NotFoundError: Requested device not found` | Browser has no microphone | Use a browser with mic access (regular Chrome), grant permission |
 
 ---
 

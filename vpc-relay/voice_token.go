@@ -47,7 +47,7 @@ func makeTwilioAccessToken(cfg voiceConfig, identity string, ttl time.Duration) 
 			"identity": identity,
 			"voice": map[string]interface{}{
 				"outgoing": map[string]string{
-					"applicationSid": cfg.TwiMLAppSID,
+					"application_sid": cfg.TwiMLAppSID,
 				},
 				"incoming": map[string]bool{
 					"allow": false,
