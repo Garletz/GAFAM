@@ -15,7 +15,7 @@ import (
 )
 
 func TestMakeTwilioAccessToken(t *testing.T) {
-	cfg := voiceConfig{APIKey: "SKtest", APISecret: "secret", TwiMLAppSID: "APtest"}
+	cfg := voiceConfig{AccountSID: "ACtest", APIKey: "SKtest", APISecret: "secret", TwiMLAppSID: "APtest"}
 	tok, err := makeTwilioAccessToken(cfg, "gary", 10*time.Minute)
 	if err != nil {
 		t.Fatalf("makeTwilioAccessToken: %v", err)
@@ -43,6 +43,8 @@ func TestMakeTwilioAccessToken(t *testing.T) {
 	}
 	var payload struct {
 		JTI    string `json:"jti"`
+		Iss    string `json:"iss"`
+		Sub    string `json:"sub"`
 		Grants struct {
 			Identity string `json:"identity"`
 			Voice    struct {
@@ -59,6 +61,9 @@ func TestMakeTwilioAccessToken(t *testing.T) {
 	}
 	if err := json.Unmarshal(pb, &payload); err != nil {
 		t.Fatalf("unmarshal payload: %v", err)
+	}
+	if payload.Iss != "SKtest" || payload.Sub != "ACtest" {
+		t.Fatalf("iss/sub = %q/%q, want SKtest/ACtest", payload.Iss, payload.Sub)
 	}
 	if payload.Grants.Identity != "gary" {
 		t.Fatalf("identity = %q", payload.Grants.Identity)

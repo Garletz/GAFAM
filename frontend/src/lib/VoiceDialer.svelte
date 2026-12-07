@@ -34,6 +34,13 @@
     error: 'Erreur'
   };
 
+  function errText(e: any): string {
+    if (!e) return 'Erreur inconnue';
+    if (typeof e === 'string') return e;
+    const code = e.code ? `(${e.code}) ` : '';
+    return `${code}${e.description || e.message || e.explanation || e.name || 'Erreur Twilio'}`;
+  }
+
   function q(): string {
     return new URLSearchParams({ vpcUrl, token: sessionToken }).toString();
   }
@@ -55,7 +62,7 @@
         }
       }
     } catch (e: any) {
-      error = e?.message || String(e);
+      error = errText(e);
     } finally {
       loadingConfig = false;
     }
@@ -100,9 +107,10 @@
 
     const token = await fetchToken();
     const d = new DeviceCtor(token, {
-      logLevel: 'warn',
+      logLevel: 'debug',
       closeProtection: true,
-      codecPreferences: ['opus', 'pcmu']
+      codecPreferences: ['opus', 'pcmu'],
+      edge: 'dublin'
     });
     d.on('registered', () => {
       callState = 'idle';
@@ -111,7 +119,7 @@
       /* token refresh / network blip */
     });
     d.on('error', (e: any) => {
-      error = e?.message || String(e);
+      error = errText(e);
       callState = 'error';
       stopTimer();
     });
@@ -171,12 +179,12 @@
         call = null;
       });
       c.on('error', (e: any) => {
-        error = e?.message || String(e);
+        error = errText(e);
         callState = 'error';
         stopTimer();
       });
     } catch (e: any) {
-      error = e?.message || String(e);
+      error = errText(e);
       callState = 'error';
     }
   }

@@ -56,6 +56,8 @@ func makeTwilioAccessToken(cfg voiceConfig, identity string, ttl time.Duration) 
 		},
 		"iat": now,
 		"exp": now + int64(ttl.Seconds()),
+		"iss": cfg.APIKey,
+		"sub": cfg.AccountSID,
 	}
 
 	h, err := json.Marshal(header)
