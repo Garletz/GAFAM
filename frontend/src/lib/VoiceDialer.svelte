@@ -24,6 +24,7 @@
   let elapsed = $state(0);
   let timer: ReturnType<typeof setInterval> | null = null;
   let history: Array<Record<string, any>> = $state([]);
+  let micCount = $state(-1);
 
   const statusLabel: Record<CallState, string> = {
     idle: 'Prêt',
@@ -75,6 +76,19 @@
       if (res.ok) history = data.calls || [];
     } catch {
       /* history is best-effort */
+    }
+  }
+
+  async function checkMic() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      micCount = devices.filter((d) => d.kind === 'audioinput').length;
+      if (micCount === 0) {
+        error =
+          'Aucun microphone détecté sur cet appareil. Branche un micro USB ou un casque TRRS sur le Mac mini, puis recharge la page.';
+      }
+    } catch {
+      micCount = -1;
     }
   }
 
@@ -132,6 +146,10 @@
     const dest = to.trim();
     if (!dest) {
       error = 'Saisis un numéro au format international (+33…).';
+      return;
+    }
+    if (micCount === 0) {
+      error = 'Aucun microphone détecté. Branche un micro USB ou un casque TRRS, puis recharge la page.';
       return;
     }
     error = '';
@@ -236,6 +254,7 @@
   onMount(() => {
     loadConfig();
     loadHistory();
+    checkMic();
   });
 
   onDestroy(() => {
@@ -282,6 +301,12 @@
 
       <div class="voice__meta">
         <span>CLI affiché : <code>{callerId || '—'}</code></span>
+        <span>
+          Micro :
+          <strong class:voice__mic-missing={micCount === 0}>
+            {micCount < 0 ? '…' : micCount > 0 ? `${micCount} détecté(s)` : 'aucun'}
+          </strong>
+        </span>
         {#if callState === 'connected'}
           <span class="voice__timer">{fmtDuration(elapsed)}</span>
         {/if}
@@ -295,7 +320,7 @@
             type="button"
             class="btn-primary"
             onclick={callNumber}
-            disabled={!enabled || callState === 'preparing' || !to.trim()}
+            disabled={!enabled || callState === 'preparing' || !to.trim() || micCount === 0}
           >
             {callState === 'preparing' ? 'Connexion…' : 'Appeler'}
           </button>
@@ -475,6 +500,10 @@
     font-family: ui-monospace, 'SF Mono', Menlo, monospace;
     font-weight: 700;
     color: #137333;
+  }
+
+  .voice__mic-missing {
+    color: #c5221f;
   }
 
   .voice__actions {
