@@ -376,6 +376,16 @@
       {/if}
     </div>
 
+    <details class="voice__info">
+      <summary>Comment ça marche</summary>
+      <p>
+        Ton numéro vérifié <code>{callerId || '—'}</code> est utilisé comme caller ID.
+        Les appels navigateur passent par Twilio puis ton VPC GAFAM. Le bouton
+        <strong>Test call</strong> t'appelle sur ton mobile et joue un message en anglais
+        expliquant le relay et le numéro. Les urgences 112/911 sont bloquées.
+      </p>
+    </details>
+
     <div class="voice__history">
       <div class="voice__history-title">Derniers appels</div>
       {#if history.length === 0}
@@ -628,6 +638,32 @@
     margin: 0;
     font-size: 12px;
     color: #80868b;
+  }
+
+  .voice__info {
+    margin: 0 16px 12px;
+    padding: 10px 12px;
+    border: 1px solid #dfe1e5;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #5f6368;
+    flex-shrink: 0;
+  }
+
+  .voice__info summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: #202124;
+  }
+
+  .voice__info p {
+    margin: 8px 0 0;
+    line-height: 1.5;
+  }
+
+  .voice__info code {
+    font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+    color: #202124;
   }
 
   .voice__empty {
