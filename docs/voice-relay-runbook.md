@@ -146,6 +146,21 @@ Expected: `<Dial callerId="+33..." ...><Number>+33612345678</Number></Dial>`.
 5. Accept the microphone permission.
 6. The callee should see your verified number.
 
+### 5.5 Test call (no microphone needed)
+
+`POST /api/web/voice/test-call` (session protected) with `{"to":"+33..."}` (defaults to
+`VOICE_CALLER_ID`) places a server-side Twilio call that plays an English test message
+describing the relay and the caller ID. The **Test call** button in the Voice tab uses it.
+Useful on machines without a microphone (e.g. Mac mini): the call goes to your phone, not
+through the browser. The Twilio status callback updates `gafam_calls`.
+
+```bash
+curl -X POST "http://VPC_IP:5150/api/web/voice/test-call" \
+  -H "Authorization: Bearer SESSION_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"to":"+33612345678"}'
+```
+
 ---
 
 ## 6. Troubleshooting

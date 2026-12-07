@@ -25,6 +25,7 @@
   let timer: ReturnType<typeof setInterval> | null = null;
   let history: Array<Record<string, any>> = $state([]);
   let micCount = $state(-1);
+  let testState: 'idle' | 'sending' | 'sent' | 'error' = $state('idle');
 
   const statusLabel: Record<CallState, string> = {
     idle: 'Prêt',
@@ -89,6 +90,32 @@
       }
     } catch {
       micCount = -1;
+    }
+  }
+
+  async function testCall() {
+    error = '';
+    notice = '';
+    testState = 'sending';
+    const dest = to.trim() || callerId;
+    try {
+      const res = await fetch(`/api/voice/test-call?${q()}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: dest })
+      });
+      const data: any = await res.json();
+      if (!res.ok) {
+        error = data.error || 'Test call failed';
+        testState = 'error';
+        return;
+      }
+      testState = 'sent';
+      notice = `Test call envoyé à ${data.to} (${data.status}). Ton téléphone va sonner : tu entendras le message en anglais.`;
+      loadHistory();
+    } catch (e: any) {
+      error = errText(e);
+      testState = 'error';
     }
   }
 
@@ -325,6 +352,14 @@
             {callState === 'preparing' ? 'Connexion…' : 'Appeler'}
           </button>
         {/if}
+        <button
+          type="button"
+          class="btn-test"
+          onclick={testCall}
+          disabled={!enabled || testState === 'sending'}
+        >
+          {testState === 'sending' ? 'Test en cours…' : 'Test call'}
+        </button>
         <button type="button" class="btn-ghost" onclick={() => { loadConfig(); loadHistory(); }}>
           Rafraîchir
         </button>
@@ -552,6 +587,26 @@
 
   .btn-ghost:hover {
     background: #f1f3f4;
+  }
+
+  .btn-test {
+    padding: 10px 14px;
+    border: 1px solid #1a73e8;
+    border-radius: 6px;
+    background: #fff;
+    color: #1a73e8;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .btn-test:hover {
+    background: #e8f0fe;
+  }
+
+  .btn-test:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   .voice__error {

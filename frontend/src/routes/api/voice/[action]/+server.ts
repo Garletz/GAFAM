@@ -9,7 +9,7 @@ import type { RequestHandler } from './$types';
 // body + signature to the VPC, which performs the signature check and returns
 // TwiML.
 
-const SESSION_ACTIONS = new Set(['token', 'config', 'calls']);
+const SESSION_ACTIONS = new Set(['token', 'config', 'calls', 'test-call']);
 const TWILIO_ACTIONS = new Set(['twiml', 'status']);
 
 type ProxyOpts = {

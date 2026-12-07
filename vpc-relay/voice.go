@@ -15,11 +15,13 @@ import (
 	"crypto/sha1"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"sort"
 	"strconv"
@@ -410,6 +412,123 @@ func voiceConfigHandler(w http.ResponseWriter, r *http.Request) {
 		"max_call_minutes":  cfg.MaxCallMinutes,
 		"emergency_blocked": cfg.BlockEmergency,
 		"identity":          cfg.Identity,
+	})
+}
+
+func voiceTestTwiml(cfg voiceConfig) string {
+	msg := fmt.Sprintf(
+		"Hello. This is a GAFAM Voice test call. Your caller ID is %s. "+
+			"This call is routed through your GAFAM VPC relay and Twilio. "+
+			"The number displayed on your phone is your verified number. "+
+			"If you hear this message, the relay, the caller ID and the outbound line are working. Goodbye.",
+		cfg.CallerID)
+	return fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Say voice="Polly.Joanna" language="en-US">%s</Say>
+</Response>`, xmlEscape(msg))
+}
+
+func twilioCreateCall(cfg voiceConfig, to, from, twiml, statusURL string) (string, string, error) {
+	if cfg.AccountSID == "" || cfg.AuthToken == "" {
+		return "", "", fmt.Errorf("voice: missing TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN")
+	}
+	form := url.Values{}
+	form.Set("To", to)
+	form.Set("From", from)
+	form.Set("Twiml", twiml)
+	if statusURL != "" {
+		form.Set("StatusCallback", statusURL)
+		form.Set("StatusCallbackMethod", "POST")
+	}
+	req, err := http.NewRequest(http.MethodPost,
+		"https://api.twilio.com/2010-04-01/Accounts/"+cfg.AccountSID+"/Calls.json",
+		strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", "", err
+	}
+	req.SetBasicAuth(cfg.AccountSID, cfg.AuthToken)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	client := &http.Client{Timeout: 20 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", "", err
+	}
+	defer resp.Body.Close()
+
+	var out struct {
+		SID     string `json:"sid"`
+		Status  string `json:"status"`
+		Message string `json:"message"`
+		Code    int    `json:"code"`
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&out)
+	if resp.StatusCode >= 300 {
+		return "", "", fmt.Errorf("twilio %d: %s", resp.StatusCode, out.Message)
+	}
+	return out.SID, out.Status, nil
+}
+
+// POST /api/web/voice/test-call — places a real test call server-side (no mic needed)
+// and plays an English message describing the relay and caller ID.
+func voiceTestCallHandler(w http.ResponseWriter, r *http.Request) {
+	cfg := loadVoiceConfig()
+	if cfg.AccountSID == "" || cfg.AuthToken == "" || cfg.CallerID == "" {
+		sendJSON(w, http.StatusServiceUnavailable, map[string]string{
+			"error": "voice test not configured (TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / VOICE_CALLER_ID)",
+		})
+		return
+	}
+
+	var req struct {
+		To string `json:"to"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	to := strings.TrimSpace(req.To)
+	if to == "" {
+		to = cfg.CallerID
+	}
+	to = normalizeE164(to)
+	if to == "" {
+		sendJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid destination"})
+		return
+	}
+	if cfg.BlockEmergency && isEmergencyNumber(to) {
+		sendJSON(w, http.StatusBadRequest, map[string]string{"error": "emergency numbers are blocked"})
+		return
+	}
+	if !isAllowedNumber(to, cfg.AllowedCountries) {
+		sendJSON(w, http.StatusBadRequest, map[string]string{"error": "destination not allowed"})
+		return
+	}
+
+	identity := cfg.Identity
+	if os.Getenv("VOICE_IDENTITY") == "" {
+		if token := voiceSessionToken(r); token != "" {
+			var phone string
+			if err := db.QueryRow(`SELECT COALESCE(phone,'') FROM gafam_sessions WHERE session_token = ?`, token).Scan(&phone); err == nil && phone != "" {
+				identity = phoneToSubdomain(phone)
+			}
+		}
+	}
+	if voiceRateExceeded(identity, cfg.RateLimitPerHour) {
+		sendJSON(w, http.StatusTooManyRequests, map[string]string{"error": "voice rate limit reached"})
+		return
+	}
+
+	callSID, status, err := twilioCreateCall(cfg, to, cfg.CallerID, voiceTestTwiml(cfg), cfg.StatusURL)
+	if err != nil {
+		log.Printf("voice: test call to %s failed: %v", to, err)
+		sendJSON(w, http.StatusBadGateway, map[string]string{"error": err.Error()})
+		return
+	}
+	voiceRecordCall(callSID, identity, to, cfg.CallerID, status, 0)
+	sendJSON(w, http.StatusOK, map[string]interface{}{
+		"call_sid": callSID,
+		"status":   status,
+		"to":       to,
+		"from":     cfg.CallerID,
+		"message":  "test call queued",
 	})
 }
 

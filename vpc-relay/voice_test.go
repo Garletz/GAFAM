@@ -191,6 +191,20 @@ func TestTwimlDialAction(t *testing.T) {
 	}
 }
 
+func TestVoiceTestTwiml(t *testing.T) {
+	out := voiceTestTwiml(voiceConfig{CallerID: "+33628782725"})
+	for _, want := range []string{
+		"GAFAM Voice test call",
+		"+33628782725",
+		`language="en-US"`,
+		"verified number",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("voiceTestTwiml missing %q in %s", want, out)
+		}
+	}
+}
+
 func TestValidateTwilioSignature(t *testing.T) {
 	authToken := "12345"
 	publicURL := "https://gafam.cloud/api/voice/twiml"

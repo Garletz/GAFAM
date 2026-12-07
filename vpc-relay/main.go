@@ -591,6 +591,7 @@ func main() {
 
 	// Voice relay (Twilio Voice SDK in the browser + TwiML webhook)
 	mux.HandleFunc("POST /api/web/voice/token", sessionMiddleware(voiceTokenHandler))
+	mux.HandleFunc("POST /api/web/voice/test-call", sessionMiddleware(voiceTestCallHandler))
 	mux.HandleFunc("GET /api/web/voice/config", sessionMiddleware(voiceConfigHandler))
 	mux.HandleFunc("GET /api/web/voice/calls", sessionMiddleware(voiceCallsHandler))
 	mux.HandleFunc("GET /api/web/voice/calls/{id}", sessionMiddleware(voiceCallStatusHandler))
